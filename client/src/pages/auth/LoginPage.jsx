@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,8 @@ import {
   CalendarClock,
   Wallet,
   ArrowRight,
+  Eye,
+  EyeOff,
   Sparkles,
   Home,
   LifeBuoy,
@@ -41,6 +43,7 @@ const LoginPage = () => {
   const [searchParams] = useSearchParams();
   const reduce = useReducedMotion();
   const { status, error } = useSelector((state) => state.auth);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -186,13 +189,22 @@ const LoginPage = () => {
                   <Input
                     label="Password"
                     id="password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="Enter your password"
-                    className="[&_input]:pl-9"
+                    className="[&_input]:pl-9 [&_input]:pr-10"
                     error={errors.password?.message}
                     {...register('password')}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="absolute right-2 top-[34px] flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-500/30"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
