@@ -196,7 +196,10 @@ const EmployeesPage = () => {
       </div>
 
       {view === 'grid' ? (
-        <Stagger className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Stagger
+          key={loading ? 'loading' : data.items.map((employee) => employee._id).join('-')}
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
           {loading
             ? Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="glass-card h-40 animate-pulse p-5" />
