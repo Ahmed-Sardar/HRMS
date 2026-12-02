@@ -42,11 +42,11 @@ HRMS/
 cd server
 cp .env.example .env      # Windows: copy .env.example .env
 npm install
-npm run seed              # creates roles, settings, demo users and sample data
+npm run seed              # creates roles, settings, sample users and data
 npm run dev               # http://localhost:5000
 ```
 
-`npm run seed` is safe to re-run; it upserts demo records and resets the demo passwords.
+Before running the seed command, configure the `SEED_*` credentials in the ignored `server/.env` file. The seed script does not print credentials. Sample-only employee accounts receive random passwords, and generated sample email addresses use `SEED_EMAIL_DOMAIN`.
 
 ### 2. Client
 
@@ -59,17 +59,9 @@ npm run dev               # http://localhost:5173
 
 The Vite dev server proxies `/api` to `http://localhost:5000`, so no CORS configuration is needed in development.
 
-### Demo accounts
+### Seed account configuration
 
-All seeded accounts use the password **`Admin@12345`**.
-
-| Role | Email |
-| --- | --- |
-| Super Admin | `superadmin@hrms.com` |
-| Admin | `admin@hrms.com` |
-| HR | `hr@hrms.com` |
-| Finance | `finance@hrms.com` |
-| Employee | `employee@hrms.com` |
+Seed account emails and passwords are supplied through `server/.env` using the `SEED_*` variables from `server/.env.example`. Choose private, unique credentials; do not commit `.env` or publish seeded accounts on a public demo site.
 
 Seeded company settings: Northwind Technologies, Asia/Kolkata, working days Monday–Friday, 09:00–18:00, 15 minute grace period, 480 minute full day.
 

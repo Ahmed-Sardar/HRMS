@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const env = require('../config/env');
 const { connectDB, disconnectDB } = require('../config/db');
 const { ROLES, ATTENDANCE_STATUS, REPORT_STATUS, LEAVE_STATUS, EMPLOYMENT_STATUS } = require('../config/constants');
@@ -23,7 +24,18 @@ const Role = require('../models/Role');
 const ReportApprovalHistory = require('../models/ReportApprovalHistory');
 const time = require('../utils/time');
 
-const PASSWORD = 'Admin@12345';
+const seedAccounts = {
+  superAdmin: {
+    email: process.env.SEED_SUPER_ADMIN_EMAIL,
+    password: process.env.SEED_SUPER_ADMIN_PASSWORD,
+  },
+  admin: { email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_DEMO_PASSWORD },
+  hr: { email: process.env.SEED_HR_EMAIL, password: process.env.SEED_DEMO_PASSWORD },
+  finance: { email: process.env.SEED_FINANCE_EMAIL, password: process.env.SEED_DEMO_PASSWORD },
+  employee: { email: process.env.SEED_EMPLOYEE_EMAIL, password: process.env.SEED_DEMO_PASSWORD },
+};
+
+const randomSeedEmail = () => `seed-${crypto.randomUUID()}@${process.env.SEED_EMAIL_DOMAIN}`;
 
 const dayKey = (offset) => {
   const date = time.dayjs().subtract(offset, 'day');
@@ -63,11 +75,19 @@ const buildAttendance = ({ employeeId, shiftId, key, status = ATTENDANCE_STATUS.
 };
 
 const seed = async () => {
+  const missingCredentials = Object.entries(seedAccounts)
+    .filter(([, account]) => !account.email || !account.password)
+    .map(([role]) => role);
+  if (!process.env.SEED_EMAIL_DOMAIN) missingCredentials.push('email domain for generated sample accounts');
+  if (missingCredentials.length) {
+    throw new Error(`Missing seed credentials for: ${missingCredentials.join(', ')}. Configure the SEED_* variables in server/.env.`);
+  }
+
   await connectDB();
 
-  const existing = await User.findOne({ email: 'superadmin@hrms.com' });
+  const existing = await User.findOne({ email: seedAccounts.superAdmin.email });
   if (existing) {
-    console.log('Seed data already present (superadmin@hrms.com exists). Skipping.');
+    console.log('Seed data already present. Skipping.');
     await disconnectDB();
     return;
   }
@@ -80,7 +100,6 @@ const seed = async () => {
       key: 'company',
       companyName: 'Northwind Technologies',
       legalName: 'Northwind Technologies Pvt. Ltd.',
-      email: 'people@northwind.example',
       phone: '+91 22 4000 1200',
       website: 'https://northwind.example',
       address: '14th Floor, Trade Tower, Bandra Kurla Complex, Mumbai 400051',
@@ -109,7 +128,7 @@ const seed = async () => {
   ];
   const departments = {};
   for (const dept of departmentSeeds) {
-    departments[dept.code] = await Department.create({ ...dept, email: `${dept.code.toLowerCase()}@northwind.example` });
+    departments[dept.code] = await Department.create(dept);
   }
 
   const designationSeeds = [
@@ -169,36 +188,36 @@ const seed = async () => {
 
   const superAdminUser = await User.create({
     name: 'Priya Raman',
-    email: 'superadmin@hrms.com',
-    password: PASSWORD,
+    email: seedAccounts.superAdmin.email,
+    password: seedAccounts.superAdmin.password,
     role: ROLES.SUPER_ADMIN,
   });
 
   const adminUser = await User.create({
     name: 'Arjun Mehta',
-    email: 'admin@hrms.com',
-    password: PASSWORD,
+    email: seedAccounts.admin.email,
+    password: seedAccounts.admin.password,
     role: ROLES.ADMIN,
   });
 
   const hrUser = await User.create({
     name: 'Neha Kapoor',
-    email: 'hr@hrms.com',
-    password: PASSWORD,
+    email: seedAccounts.hr.email,
+    password: seedAccounts.hr.password,
     role: ROLES.HR,
   });
 
   const financeUser = await User.create({
     name: 'Rahul Verma',
-    email: 'finance@hrms.com',
-    password: PASSWORD,
+    email: seedAccounts.finance.email,
+    password: seedAccounts.finance.password,
     role: ROLES.FINANCE,
   });
 
   const employeeUser = await User.create({
     name: 'Aditya Sharma',
-    email: 'employee@hrms.com',
-    password: PASSWORD,
+    email: seedAccounts.employee.email,
+    password: seedAccounts.employee.password,
     role: ROLES.EMPLOYEE,
   });
 
@@ -207,7 +226,7 @@ const seed = async () => {
     user: hrUser._id,
     firstName: 'Neha',
     lastName: 'Kapoor',
-    email: 'hr@hrms.com',
+    email: seedAccounts.hr.email,
     phone: '+91 98200 11001',
     department: departments.HR._id,
     designation: designations['HR-MGR']._id,
@@ -228,8 +247,7 @@ const seed = async () => {
     user: employeeUser._id,
     firstName: 'Aditya',
     lastName: 'Sharma',
-    email: 'employee@hrms.com',
-    personalEmail: 'aditya.sharma@example.com',
+    email: seedAccounts.employee.email,
     phone: '+91 98200 11002',
     dateOfBirth: new Date(`${year - 29}-06-18`),
     gender: 'MALE',
@@ -256,8 +274,8 @@ const seed = async () => {
   await employeeUser.save({ validateBeforeSave: false });
 
   const staffSeeds = [
-    { email: 'admin@hrms.com', user: adminUser, employeeId: 'EMP2024003', firstName: 'Arjun', lastName: 'Mehta', dept: 'OPS', desig: 'OPS-EXE' },
-    { email: 'finance@hrms.com', user: financeUser, employeeId: 'EMP2024004', firstName: 'Rahul', lastName: 'Verma', dept: 'FIN', desig: 'FIN-MGR' },
+    { email: seedAccounts.admin.email, user: adminUser, employeeId: 'EMP2024003', firstName: 'Arjun', lastName: 'Mehta', dept: 'OPS', desig: 'OPS-EXE' },
+    { email: seedAccounts.finance.email, user: financeUser, employeeId: 'EMP2024004', firstName: 'Rahul', lastName: 'Verma', dept: 'FIN', desig: 'FIN-MGR' },
   ];
   const staffEmployees = [];
   for (const item of staffSeeds) {
@@ -286,7 +304,7 @@ const seed = async () => {
     user: superAdminUser._id,
     firstName: 'Priya',
     lastName: 'Raman',
-    email: 'superadmin@hrms.com',
+    email: seedAccounts.superAdmin.email,
     department: departments.HR._id,
     designation: designations['HR-MGR']._id,
     dateOfJoining: new Date(`${year - 4}-01-08`),
@@ -308,11 +326,11 @@ const seed = async () => {
 
   const teamEmployees = [];
   for (const item of teamSeeds) {
-    const email = `${item.firstName.toLowerCase()}.${item.lastName.toLowerCase()}@northwind.example`;
+    const email = randomSeedEmail();
     const user = await User.create({
       name: `${item.firstName} ${item.lastName}`,
       email,
-      password: PASSWORD,
+      password: crypto.randomBytes(32).toString('hex'),
       role: ROLES.EMPLOYEE,
     });
     const record = await Employee.create({
@@ -583,13 +601,6 @@ const seed = async () => {
   ]);
 
   console.log('Seed completed.');
-  console.log('--------------------------------------------------');
-  console.log(`Password for all demo accounts: ${PASSWORD}`);
-  console.log('Super Admin : superadmin@hrms.com');
-  console.log('Admin       : admin@hrms.com');
-  console.log('HR          : hr@hrms.com');
-  console.log('Finance     : finance@hrms.com');
-  console.log('Employee    : employee@hrms.com');
   console.log('--------------------------------------------------');
 
   await disconnectDB();

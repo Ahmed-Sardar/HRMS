@@ -27,14 +27,6 @@ const schema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const demoAccounts = [
-  { label: 'Super Admin', email: 'superadmin@hrms.com' },
-  { label: 'Admin', email: 'admin@hrms.com' },
-  { label: 'HR', email: 'hr@hrms.com' },
-  { label: 'Finance', email: 'finance@hrms.com' },
-  { label: 'Employee', email: 'employee@hrms.com' },
-];
-
 const features = [
   { icon: CalendarClock, title: 'Attendance & breaks', copy: 'Check-in, multi-break tracking and policy-driven working hours.', tint: 'from-aqua-200/80 to-sky-200/70' },
   { icon: Users, title: 'People operations', copy: 'Employee records, onboarding, documents and company assets.', tint: 'from-lavender-200/80 to-violet-200/70' },
@@ -53,7 +45,6 @@ const LoginPage = () => {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
 
@@ -67,11 +58,6 @@ const LoginPage = () => {
       const from = location.state?.from || '/dashboard';
       navigate(from, { replace: true });
     }
-  };
-
-  const fillAccount = (email) => {
-    setValue('email', email);
-    setValue('password', 'Admin@12345');
   };
 
   return (
@@ -222,22 +208,6 @@ const LoginPage = () => {
                 </button>
               </form>
 
-              <div className="mt-6 rounded-2xl border border-white/90 bg-gradient-to-br from-aqua-50/80 via-lavender-50/70 to-blush-50/70 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">Demo accounts</p>
-                <p className="mt-1 text-[11px] text-slate-500">Password for all demo users: Admin@12345</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {demoAccounts.map((account) => (
-                    <button
-                      key={account.email}
-                      type="button"
-                      onClick={() => fillAccount(account.email)}
-                      className="rounded-full border border-white bg-white/85 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-inset transition hover:-translate-y-px hover:text-navy-800 hover:shadow-soft"
-                    >
-                      {account.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
             <p className="mt-4 text-center text-[11px] text-slate-400">
